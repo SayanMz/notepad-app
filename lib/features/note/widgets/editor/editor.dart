@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
+import 'package:notepad/core/theme/app_colors.dart';
 import 'package:notepad/features/note/note_constants.dart';
 import 'package:notepad/features/note/services/links/link_handler.dart';
+import 'package:notepad/features/note/widgets/editor/draggable_floating_bar.dart';
 
 // Rich text note editor with link detection, link actions, and clipboard/share support.
 class NoteEditor extends StatefulWidget {
@@ -151,6 +153,73 @@ class _NoteEditorState extends State<NoteEditor> {
         },
 
         linkActionPickerDelegate: _handleLinkActionPicker,
+
+        contextMenuBuilder: (context, rawEditorState) {
+          final anchors = rawEditorState.contextMenuAnchors;
+          final items = rawEditorState.contextMenuButtonItems;
+          final primaryAnchor = anchors.primaryAnchor;
+          final initialOffset = Offset(primaryAnchor.dx - 110, primaryAnchor.dy - 56);
+          final textColor = isDark
+              ? AppColors.contentPrimaryDark
+              : AppColors.contentPrimaryLight;
+
+          return DraggableFloatingBar(
+            initialOffset: initialOffset,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: context.screenSize.width - 16,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.linkPopupSurfaceDark
+                      : AppColors.linkPopupSurfaceLight,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.linkPopupShadow,
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(left: 4, right: 2),
+                        child: Icon(
+                          Icons.drag_indicator,
+                          size: 16,
+                          color: AppColors.linkPopupSecondary,
+                        ),
+                      ),
+                      for (final item in items)
+                        TextButton(
+                          onPressed: item.onPressed,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            AdaptiveTextSelectionToolbar.getButtonLabel(
+                              context,
+                              item,
+                            ),
+                            style: TextStyle(color: textColor),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
 
         padding: const EdgeInsets.symmetric(
           horizontal: NoteConstants.editorHorizontalPadding,

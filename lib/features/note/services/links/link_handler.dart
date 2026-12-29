@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
+import 'package:notepad/features/note/widgets/editor/draggable_floating_bar.dart';
 import 'package:notepad/features/note/widgets/editor/link_menu_bar.dart';
 import 'package:notepad/features/note/services/links/link_service.dart';
 
@@ -37,34 +38,28 @@ class NoteLinkHandler {
     final cleanText = _linkService.extractCleanText(data);
     final overlay = Overlay.of(context, rootOverlay: true);
 
+    final initialLeft = (context.screenSize.width - 280) / 2;
+    final initialTop = context.topPadding + 80;
+
     _linkPopup = OverlayEntry(
-      builder: (context) => Stack(
-        children: [
-          Positioned(
-            top: context.topPadding + 80,
-            left: 20,
-            right: 20,
-            child: Material(
-              color: Colors.transparent,
-              child: LinkMenuBar(
-                type: data.type,
-                isDark: isDark,
-                onOpen: () async {
-                  removeLinkPopup();
-                  await _linkService.openLink(data);
-                },
-                onCopy: () async {
-                  removeLinkPopup();
-                  await _linkService.copyText(cleanText);
-                },
-                onShare: () async {
-                  removeLinkPopup();
-                  await _linkService.shareText(cleanText);
-                },
-              ),
-            ),
-          ),
-        ],
+      builder: (context) => DraggableFloatingBar(
+        initialOffset: Offset(initialLeft, initialTop),
+        child: LinkMenuBar(
+          type: data.type,
+          isDark: isDark,
+          onOpen: () async {
+            removeLinkPopup();
+            await _linkService.openLink(data);
+          },
+          onCopy: () async {
+            removeLinkPopup();
+            await _linkService.copyText(cleanText);
+          },
+          onShare: () async {
+            removeLinkPopup();
+            await _linkService.shareText(cleanText);
+          },
+        ),
       ),
     );
 

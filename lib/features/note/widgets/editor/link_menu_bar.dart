@@ -36,59 +36,65 @@ class LinkMenuBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final (label, icon) = _primaryConfig;
 
-    return Center(
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark
-              ? AppColors.linkPopupSurfaceDark
-              : AppColors.linkPopupSurfaceLight,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: const [
-            BoxShadow(
-              color: AppColors.linkPopupShadow,
-              blurRadius: 12,
-              offset: Offset(0, 4),
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark
+            ? AppColors.linkPopupSurfaceDark
+            : AppColors.linkPopupSurfaceLight,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.linkPopupShadow,
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 4, right: 2),
+            child: Icon(
+              Icons.drag_indicator,
+              size: 16,
+              color: AppColors.linkPopupSecondary,
             ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton.icon(
-              onPressed: onOpen,
-              icon: Icon(icon, size: 18, color: AppColors.linkPopupPrimary),
-              label: Text(
-                label,
-                style: const TextStyle(color: AppColors.linkPopupPrimary),
-              ),
+          ),
+          TextButton.icon(
+            onPressed: onOpen,
+            icon: Icon(icon, size: 18, color: AppColors.linkPopupPrimary),
+            label: Text(
+              label,
+              style: const TextStyle(color: AppColors.linkPopupPrimary),
             ),
-            TextButton.icon(
-              onPressed: onCopy,
-              icon: const Icon(
-                Icons.copy,
-                size: 18,
-                color: AppColors.linkPopupSecondary,
-              ),
-              label: const Text(
-                'Copy',
-                style: TextStyle(color: AppColors.linkPopupSecondary),
-              ),
+          ),
+          TextButton.icon(
+            onPressed: onCopy,
+            icon: const Icon(
+              Icons.copy,
+              size: 18,
+              color: AppColors.linkPopupSecondary,
             ),
-            TextButton.icon(
-              onPressed: onShare,
-              icon: const Icon(
-                Icons.share,
-                size: 18,
-                color: AppColors.linkPopupSuccess,
-              ),
-              label: const Text(
-                'Share',
-                style: TextStyle(color: AppColors.linkPopupSuccess),
-              ),
+            label: const Text(
+              'Copy',
+              style: TextStyle(color: AppColors.linkPopupSecondary),
             ),
-          ],
-        ),
+          ),
+          TextButton.icon(
+            onPressed: onShare,
+            icon: const Icon(
+              Icons.share,
+              size: 18,
+              color: AppColors.linkPopupSuccess,
+            ),
+            label: const Text(
+              'Share',
+              style: TextStyle(color: AppColors.linkPopupSuccess),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.bca.project.notepad"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId = "com.bca.project.notepad"
         minSdk = flutter.minSdkVersion
-        targetSdk = 36
+        targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
