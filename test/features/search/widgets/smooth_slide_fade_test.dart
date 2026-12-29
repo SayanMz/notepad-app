@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notepad/core/constants/animation_constants.dart';
 import 'package:notepad/features/search/widgets/smooth_slide_fade.dart';

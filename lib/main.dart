@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_quill/flutter_quill.dart';
 import 'package:notepad/core/bootstrap/app_initializer.dart';
 import 'package:notepad/core/bootstrap/app_startup_builder.dart';
@@ -90,11 +89,16 @@ class MyApp extends StatelessWidget {
             scaffoldMessengerKey: uiNotifier.scaffoldMessengerKey,
             supportedLocales: const [Locale('en')],
             localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
               FlutterQuillLocalizations.delegate,
             ],
+            builder: (context, child) {
+              if (child == null) return const SizedBox.shrink();
+              // Bridge modern material_ui Theme/Localizations to unmigrated plugins
+              // (flutter_quill, flutter_colorpicker).
+              // ignore: deprecated_member_use
+              return MaterialUiCompatibilityBridge(child: child);
+            },
             scrollBehavior: const MaterialScrollBehavior().copyWith(
               dragDevices: {
                 PointerDeviceKind.touch,

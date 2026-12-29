@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/constants/animation_constants.dart';
 
 // SmoothSlideFade animates the search top bars with a combined size and fade transition.

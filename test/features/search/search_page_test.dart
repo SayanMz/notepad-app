@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart' hide SearchController;
+import 'package:material_ui/material_ui.dart' hide SearchController;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notepad/features/search/search_page.dart';

@@ -1,6 +1,6 @@
 // Preview helpers extract short snippets from plain text and rich content.
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Parses raw text or structured JSON document content into a list of [PreviewLine] data structures.
 ///

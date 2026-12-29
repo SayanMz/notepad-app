@@ -1,5 +1,5 @@
 // Dialog for entering the display title of a hyperlink.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 Future<String?> showHyperlinkTitleDialog(BuildContext context) {
   final textController = TextEditingController();

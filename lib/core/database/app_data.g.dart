@@ -13,22 +13,53 @@ class NotesSectionAdapter extends TypeAdapter<NotesSection> {
   @override
   NotesSection read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0,
+        field1,
+        field2,
+        field3,
+        field4,
+        field5,
+        field6,
+        field7,
+        field8,
+        field9;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        case 7:
+          field7 = reader.read();
+        case 8:
+          field8 = reader.read();
+        case 9:
+          field9 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return NotesSection(
-      id: fields[0] as String?,
-      title: fields[1] as String,
-      positionIndex: fields[8] == null ? 0 : (fields[8] as num).toInt(),
-      updatedAt: fields[4] as DateTime?,
-      content: fields[2] == null ? '' : fields[2] as String,
-      richContent: fields[3] == null ? '' : fields[3] as String,
-      isDeleted: fields[5] == null ? false : fields[5] as bool,
-      isPinned: fields[6] == null ? false : fields[6] as bool,
-      cardColorValue: fields[7] == null
-          ? 0xFFFFFFFF
-          : (fields[7] as num).toInt(),
-    )..scrollOffset = (fields[9] as num).toDouble();
+      id: field0 as String?,
+      title: field1 as String,
+      positionIndex: field8 == null ? 0 : (field8 as num).toInt(),
+      updatedAt: field4 as DateTime?,
+      content: field2 == null ? '' : field2 as String,
+      richContent: field3 == null ? '' : field3 as String,
+      isDeleted: field5 == null ? false : field5 as bool,
+      isPinned: field6 == null ? false : field6 as bool,
+      cardColorValue: field7 == null ? 0xFFFFFFFF : (field7 as num).toInt(),
+    )..scrollOffset = (field9 as num).toDouble();
   }
 
   @override
@@ -75,17 +106,35 @@ class AppSettingsAdapter extends TypeAdapter<AppSettings> {
   @override
   AppSettings read(BinaryReader reader) {
     final numOfFields = reader.readByte();
-    final fields = <int, dynamic>{
-      for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
-    };
+    dynamic field0, field1, field2, field3, field4, field5, field6;
+    for (var i = 0; i < numOfFields; i++) {
+      switch (reader.readByte()) {
+        case 0:
+          field0 = reader.read();
+        case 1:
+          field1 = reader.read();
+        case 2:
+          field2 = reader.read();
+        case 3:
+          field3 = reader.read();
+        case 4:
+          field4 = reader.read();
+        case 5:
+          field5 = reader.read();
+        case 6:
+          field6 = reader.read();
+        default:
+          reader.read();
+      }
+    }
     return AppSettings(
-      isDarkMode: fields[0] == null ? false : fields[0] as bool,
-      userName: fields[1] as String?,
-      userEmail: fields[2] as String?,
-      seedVersion: fields[4] == null ? 0 : (fields[4] as num).toInt(),
-      lastMaintenanceDate: fields[5] as DateTime?,
-      userAvatarBytes: fields[6] as Uint8List?,
-      recentColorValues: fields[3] == null
+      isDarkMode: field0 == null ? false : field0 as bool,
+      userName: field1 as String?,
+      userEmail: field2 as String?,
+      seedVersion: field4 == null ? 0 : (field4 as num).toInt(),
+      lastMaintenanceDate: field5 as DateTime?,
+      userAvatarBytes: field6 as Uint8List?,
+      recentColorValues: field3 == null
           ? const [
               0xFFFFF59D,
               0xFFFFCC80,
@@ -95,7 +144,7 @@ class AppSettingsAdapter extends TypeAdapter<AppSettings> {
               0xFFA5D6A7,
               0xFFE0E0E0,
             ]
-          : (fields[3] as List).cast<int>(),
+          : (field3 as List).cast<int>(),
     );
   }
 

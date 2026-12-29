@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart' hide SelectionOverlay;
-import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart' hide SelectionOverlay;
 import 'package:flutter/services.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
 import 'package:notepad/features/home/controllers/animation_controller.dart';

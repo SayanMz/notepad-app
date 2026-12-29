@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -149,8 +149,10 @@ class PdfExporter {
     final uri = await FilePicker.saveFile(
       dialogTitle: 'Save note as PDF',
       fileName: '${doc_delta.safeFileTitle(title)}.pdf',
-      type: FileType.custom,
-      allowedExtensions: const ['pdf'],
+      mimeType: 'application/pdf',
+      darwinOptions: const DarwinOptions(saveExtensions: ['pdf']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['pdf']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['pdf']),
       bytes: bytes,
     );
     return uri?.path;

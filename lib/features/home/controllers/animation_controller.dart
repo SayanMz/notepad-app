@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/constants/animation_constants.dart';
 
 // Owns the short-lived vaporize animation state for deleted notes.

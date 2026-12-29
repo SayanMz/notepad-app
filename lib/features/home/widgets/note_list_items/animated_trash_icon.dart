@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Trash icon that animates the lid to show delete progress.
 class AnimatedTrashIcon extends StatelessWidget {

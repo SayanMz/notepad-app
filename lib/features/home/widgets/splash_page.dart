@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
 import 'package:notepad/features/home/home_page.dart';

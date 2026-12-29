@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Coordinates toolbar menu lifecycle so formatting panels can close together at dipose() from parent.
 class NoteToolbarController {

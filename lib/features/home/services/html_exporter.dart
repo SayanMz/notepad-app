@@ -55,12 +55,14 @@ class HtmlExporter {
       utf8.encode(buildHtmlDocument(title: title, richContent: richContent)),
     );
 
-    // Invoke native file picker save dialog with predefined extensions
+    // Invoke native file picker save dialog with MIME type and platform extensions
     final uri = await FilePicker.saveFile(
       dialogTitle: 'Save note as HTML',
       fileName: '${doc_delta.safeFileTitle(title)}.html',
-      type: FileType.custom,
-      allowedExtensions: const ['html', 'htm'],
+      mimeType: 'text/html',
+      darwinOptions: const DarwinOptions(saveExtensions: ['html', 'htm']),
+      windowsOptions: const WindowsOptions(saveExtensions: ['html', 'htm']),
+      linuxOptions: const LinuxOptions(saveExtensions: ['html', 'htm']),
       bytes: bytes,
     );
     return uri?.path;

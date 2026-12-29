@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Drag handle gives the search results list a compact scroll grip.
 class DragHandle extends StatelessWidget {

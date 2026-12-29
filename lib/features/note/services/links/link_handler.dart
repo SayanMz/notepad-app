@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
 import 'package:notepad/features/note/widgets/editor/link_menu_bar.dart';
 import 'package:notepad/features/note/services/links/link_service.dart';

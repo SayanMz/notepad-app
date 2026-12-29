@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/extensions/context_extensions.dart';
 import 'package:notepad/features/search/controllers/search_controller.dart'
     as search_ctrl;

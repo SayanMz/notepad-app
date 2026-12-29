@@ -1,5 +1,5 @@
 // Wraps app startup state and shows a retryable error screen when bootstrap fails.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/constants/ui_constants.dart';
 
 /// It exposes the bootstrapper completion status down the tree.

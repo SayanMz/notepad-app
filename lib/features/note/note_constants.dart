@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/constants/tokens.dart';
 
 /// Note editor, toolbar, voice, and save-state semantic tokens.
