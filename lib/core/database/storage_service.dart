@@ -26,6 +26,12 @@ abstract class StorageServiceApi {
 class StorageService {
   static StorageServiceApi to = _StorageServiceImpl();
 
+  @visibleForTesting
+  static StorageServiceApi createForTesting({
+    Future<List<int>> Function()? keyProvider,
+  }) =>
+      _StorageServiceImpl(keyProvider: keyProvider);
+
   static Future<void> initializeEncryptedStorage() =>
       to.initializeEncryptedStorage();
 
@@ -60,10 +66,20 @@ class StorageService {
 }
 
 class _StorageServiceImpl implements StorageServiceApi {
+  _StorageServiceImpl({
+    Future<List<int>> Function()? keyProvider,
+  }) : _keyProvider =
+           keyProvider ?? SecureKeyVaultService.getOrCreateEncryptionKey;
+
+  final Future<List<int>> Function() _keyProvider;
+
   static const int _backupSchemaVersion = 1;
   static const String _notesBoxName = 'notes_box';
   static const String _settingsBoxName = 'settings_box';
   static const String _settingsKey = 'current_settings';
+
+  // Deduplicates concurrent initialization calls during app startup.
+  Future<void>? _initFuture;
 
   bool get _isNotesBoxOpen => Hive.isBoxOpen(_notesBoxName);
   bool get _isSettingsBoxOpen => Hive.isBoxOpen(_settingsBoxName);
@@ -73,7 +89,18 @@ class _StorageServiceImpl implements StorageServiceApi {
 
   /// Opens both boxes with the same encryption key so reads stay consistent across launches.
   @override
-  Future<void> initializeEncryptedStorage() async {
+  Future<void> initializeEncryptedStorage() {
+    if (_isNotesBoxOpen && _isSettingsBoxOpen) return Future.value();
+
+    final inFlight = _initFuture;
+    if (inFlight != null) return inFlight;
+
+    final future = _doInitializeEncryptedStorage();
+    _initFuture = future;
+    return future.whenComplete(() => _initFuture = null);
+  }
+
+  Future<void> _doInitializeEncryptedStorage() async {
     try {
       if (!Hive.isAdapterRegistered(NotesSectionAdapter().typeId)) {
         Hive.registerAdapter(NotesSectionAdapter());
@@ -82,27 +109,80 @@ class _StorageServiceImpl implements StorageServiceApi {
         Hive.registerAdapter(AppSettingsAdapter());
       }
 
-      final List<int> encryptionKey =
-          await SecureKeyVaultService.getOrCreateEncryptionKey();
+      final List<int> encryptionKey = await _keyProvider();
+      final cipher = HiveAesCipher(encryptionKey);
 
-      await Future.wait([
-        Hive.openBox<NotesSection>(
-          _notesBoxName,
-          encryptionCipher: HiveAesCipher(encryptionKey),
-        ),
-        Hive.openBox<AppSettings>(
-          _settingsBoxName,
-          encryptionCipher: HiveAesCipher(encryptionKey),
-        ),
-      ]);
+      final failedBoxes = await _tryOpenBoxes(cipher);
+      if (failedBoxes.isNotEmpty) {
+        debugPrint(
+          'StorageService: Recovering unreadable Hive boxes: $failedBoxes',
+        );
+        await _recoverAndReopenBoxes(failedBoxes, cipher);
+      }
 
       debugPrint(
         'StorageService: All Hive boxes securely mounted with AES-256 hardware encryption.',
       );
     } catch (e) {
+      await _closeOpenBoxes();
       debugPrint('StorageService Critical Initialization Error: $e');
       rethrow;
     }
+  }
+
+  Future<List<String>> _tryOpenBoxes(HiveAesCipher cipher) async {
+    final failedBoxes = <String>[];
+
+    Future<void> openOne(String name) async {
+      try {
+        await _openBoxByName(name, cipher);
+      } on HiveError catch (e) {
+        debugPrint('StorageService: Failed to open $name: $e');
+        failedBoxes.add(name);
+      }
+    }
+
+    await Future.wait([
+      openOne(_notesBoxName),
+      openOne(_settingsBoxName),
+    ]);
+    return failedBoxes;
+  }
+
+  Future<void> _recoverAndReopenBoxes(
+    List<String> failedBoxes,
+    HiveAesCipher cipher,
+  ) async {
+    // Close any open handle for boxes we are about to wipe from disk.
+    for (final name in failedBoxes) {
+      await _closeBoxByName(name);
+      await Hive.deleteBoxFromDisk(name);
+    }
+
+    // Reopen cleanly once; if this still fails, outer catch closes open boxes and rethrows.
+    await Future.wait([
+      for (final name in failedBoxes) _openBoxByName(name, cipher),
+    ]);
+  }
+
+  Future<void> _openBoxByName(String name, HiveAesCipher cipher) {
+    if (name == _notesBoxName) {
+      return Hive.openBox<NotesSection>(name, encryptionCipher: cipher);
+    }
+    return Hive.openBox<AppSettings>(name, encryptionCipher: cipher);
+  }
+
+  Future<void> _closeBoxByName(String name) async {
+    if (name == _notesBoxName && _isNotesBoxOpen) {
+      await _notesBox.close();
+    } else if (name == _settingsBoxName && _isSettingsBoxOpen) {
+      await _settingsBox.close();
+    }
+  }
+
+  Future<void> _closeOpenBoxes() async {
+    await _closeBoxByName(_notesBoxName);
+    await _closeBoxByName(_settingsBoxName);
   }
 
   @override

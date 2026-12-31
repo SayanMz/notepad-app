@@ -27,11 +27,6 @@ void main() {
     await Hive.openBox<AppSettings>('settings_box');
   });
 
-  setUp(() async {
-    await Hive.box<NotesSection>('notes_box').clear();
-    await Hive.box<AppSettings>('settings_box').clear();
-  });
-
   tearDownAll(() async {
     await Hive.close();
     await tempDir.delete(recursive: true);
@@ -51,6 +46,11 @@ void main() {
   }
 
   group('StorageService', () {
+    setUp(() async {
+      await Hive.box<NotesSection>('notes_box').clear();
+      await Hive.box<AppSettings>('settings_box').clear();
+    });
+
     test('saveNote, getNoteById and deleteNote keep Hive in sync', () async {
       final note = buildNote(
         'note-1',
@@ -163,6 +163,126 @@ void main() {
       } finally {
         debugPrint = originalDebugPrint;
       }
+    });
+  });
+
+  group('StorageService initialization recovery', () {
+    late Directory recoveryDir;
+    late DebugPrintCallback originalDebugPrint;
+
+    setUp(() async {
+      originalDebugPrint = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) {};
+      await Hive.close();
+      recoveryDir = await Directory.systemTemp.createTemp('notepad_recovery_');
+      Hive.init(recoveryDir.path);
+    });
+
+    tearDown(() async {
+      debugPrint = originalDebugPrint;
+      await Hive.close();
+      await recoveryDir.delete(recursive: true);
+    });
+
+    test('recovers cleanly when encryption key changes and old boxes exist',
+        () async {
+      final oldKey = Hive.generateSecureKey();
+      final newKey = Hive.generateSecureKey();
+
+      final oldNotes = await Hive.openBox<NotesSection>(
+        'notes_box',
+        encryptionCipher: HiveAesCipher(oldKey),
+      );
+      await oldNotes.put(
+        'old-1',
+        buildNote('old-1', title: 'Old', updatedAt: DateTime.utc(2024, 1, 1)),
+      );
+      await oldNotes.close();
+
+      final oldSettings = await Hive.openBox<AppSettings>(
+        'settings_box',
+        encryptionCipher: HiveAesCipher(oldKey),
+      );
+      await oldSettings.put(
+        'current_settings',
+        const AppSettings(isDarkMode: true),
+      );
+      await oldSettings.close();
+
+      final service = StorageService.createForTesting(
+        keyProvider: () async => newKey,
+      );
+
+      await service.initializeEncryptedStorage();
+
+      expect(Hive.isBoxOpen('notes_box'), isTrue);
+      expect(Hive.isBoxOpen('settings_box'), isTrue);
+      expect(service.loadAllNotes(), isEmpty);
+      expect(service.loadSettings().isDarkMode, isFalse);
+    });
+
+    test('preserves healthy notes_box when only settings_box is unreadable',
+        () async {
+      final key = Hive.generateSecureKey();
+      final wrongKey = Hive.generateSecureKey();
+
+      final notesBox = await Hive.openBox<NotesSection>(
+        'notes_box',
+        encryptionCipher: HiveAesCipher(key),
+      );
+      await notesBox.put(
+        'keep-me',
+        buildNote(
+          'keep-me',
+          title: 'Healthy note',
+          updatedAt: DateTime.utc(2024, 1, 1),
+        ),
+      );
+      await notesBox.close();
+
+      final brokenSettings = await Hive.openBox<AppSettings>(
+        'settings_box',
+        encryptionCipher: HiveAesCipher(wrongKey),
+      );
+      await brokenSettings.put(
+        'current_settings',
+        const AppSettings(isDarkMode: true),
+      );
+      await brokenSettings.close();
+
+      final service = StorageService.createForTesting(
+        keyProvider: () async => key,
+      );
+
+      await service.initializeEncryptedStorage();
+
+      expect(Hive.isBoxOpen('notes_box'), isTrue);
+      expect(Hive.isBoxOpen('settings_box'), isTrue);
+      expect(service.getNoteById('keep-me')?.title, 'Healthy note');
+      expect(service.loadSettings().isDarkMode, isFalse);
+    });
+
+    test('deduplicates concurrent initializeEncryptedStorage calls',
+        () async {
+      final key = Hive.generateSecureKey();
+      var keyCalls = 0;
+
+      final service = StorageService.createForTesting(
+        keyProvider: () async {
+          keyCalls++;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          return key;
+        },
+      );
+
+      await Future.wait([
+        service.initializeEncryptedStorage(),
+        service.initializeEncryptedStorage(),
+      ]);
+
+      expect(keyCalls, 1);
+      expect(Hive.isBoxOpen('notes_box'), isTrue);
+      expect(Hive.isBoxOpen('settings_box'), isTrue);
     });
   });
 }
