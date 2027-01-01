@@ -212,7 +212,7 @@ class NoteRepository {
   //Triggered when user presses back from the editor page
   Future<void> triggerDeferredEmbedding(String? noteId) async {
     if (findById(noteId ?? '') case final note?) {
-      _searchIndexer.triggerDeferredEmbedding(note);
+      unawaited(_searchIndexer.triggerDeferredEmbedding(note));
     }
   }
 
@@ -257,7 +257,7 @@ class NoteRepository {
       }
 
       await _sqliteFtsService.insertOrUpdate(existingNote);
-      _searchIndexer.indexNote(existingNote);
+      unawaited(_searchIndexer.indexNote(existingNote));
 
       if (notify) {
         activeRevision.value++;
@@ -288,7 +288,7 @@ class NoteRepository {
 
     _cacheMap[newNote.id] = newNote;
     await _sqliteFtsService.insertOrUpdate(newNote);
-    _searchIndexer.indexNote(newNote);
+    unawaited(_searchIndexer.indexNote(newNote));
 
     NoteSortService.insertSorted(
       _activeNotes,
@@ -331,19 +331,19 @@ class NoteRepository {
       _activeNotes.remove(note);
       _deletedNotes.insert(0, note);
       await _sqliteFtsService.remove(noteId);
-      _searchIndexer.removeNote(noteId);
+      unawaited(_searchIndexer.removeNote(noteId));
     } else {
       _deletedNotes.remove(note);
       NoteSortService.insertSorted(_activeNotes, note);
       await _sqliteFtsService.insertOrUpdate(note);
-      _searchIndexer.indexNote(note);
+      unawaited(_searchIndexer.indexNote(note));
     }
 
     _rebuildSubListPointersOnly();
     activeRevision.value++;
     deletedRevision.value++;
 
-    _searchIndexer.invalidateTopicCache();
+    unawaited(_searchIndexer.invalidateTopicCache());
 
     return true;
   }
@@ -371,17 +371,17 @@ class NoteRepository {
 
     _sortAndRebuildCache();
     NoteSortService.sortDeletedNotes(_deletedNotes);
-    _searchIndexer.invalidateTopicCache();
+    unawaited(_searchIndexer.invalidateTopicCache());
 
     // SQL Index Sync (Batch)
     if (isDeleted) {
       await _sqliteFtsService.removeBulk(noteIds);
-      _searchIndexer.removeNotesBulk(noteIds);
+      unawaited(_searchIndexer.removeNotesBulk(noteIds));
     } else {
       await _sqliteFtsService.insertOrUpdateBulk(
         result.dbUpdates.values.toList(),
       );
-      _searchIndexer.indexNotesBulk(result.dbUpdates.values.toList());
+      unawaited(_searchIndexer.indexNotesBulk(result.dbUpdates.values.toList()));
     }
   }
 
@@ -551,8 +551,8 @@ class NoteRepository {
 
       _sortAndRebuildCache();
       await _sqliteFtsService.reindexAllNotes(_activeNotes);
-      _searchIndexer.runMaintenanceSweep(_activeNotes);
-      _searchIndexer.rebuildIndex(_activeNotes);
+      unawaited(_searchIndexer.runMaintenanceSweep(_activeNotes));
+      unawaited(_searchIndexer.rebuildIndex(_activeNotes));
     }
 
     return (result.updates.length, result.skippedCount);

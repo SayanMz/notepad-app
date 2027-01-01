@@ -47,7 +47,7 @@ class _ColorMenuState extends State<ColorMenu> {
   }
 
   @override
-  Future<void> dispose() async {
+  void dispose() {
     widget.toolbarController.unregister(_closePicker);
     super.dispose();
   }
@@ -101,8 +101,12 @@ class _ColorMenuState extends State<ColorMenu> {
               controller.isOpen ? controller.close() : controller.open(),
         ),
         menuChildren: [
-          SizedBox(
-            width: EditorConstants.toolbarMenuWidth,
+          TextFieldTapRegion(
+            child: Focus(
+              canRequestFocus: false,
+              descendantsAreFocusable: false,
+              child: SizedBox(
+                width: EditorConstants.toolbarMenuWidth,
             child: Wrap(
               alignment: WrapAlignment.center,
               children: [
@@ -151,6 +155,8 @@ class _ColorMenuState extends State<ColorMenu> {
                   currentColor: currentColor,
                 ),
               ],
+            ),
+          ),
             ),
           ),
         ],

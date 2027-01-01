@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -202,12 +203,12 @@ class _SelectionToolbarState extends State<SelectionToolbar>
     );
 
     if (resultColor != null) {
-      appSettingsRepository.addRecentColor(resultColor, maxColors);
+      await appSettingsRepository.addRecentColor(resultColor, maxColors);
       widget.controller.saveColors();
     } else {
       widget.controller.restoreColors(originalColors);
     }
-    _rotationController.repeat();
+    unawaited(_rotationController.repeat());
   }
 }
 

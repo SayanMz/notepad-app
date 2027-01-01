@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/bootstrap/app_initializer.dart';
 import 'package:notepad/core/bootstrap/app_startup_builder.dart';
 import 'package:notepad/core/database/app_settings_repository.dart';
@@ -16,7 +16,7 @@ import 'package:notepad/features/home/widgets/splash_page.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // App startup wires global error handling, storage init, and theme bootstrapping.
-Future<void> main() async {
+void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();

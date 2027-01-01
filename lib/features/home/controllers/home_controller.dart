@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -124,7 +125,7 @@ class HomeController extends ChangeNotifier {
     await noteRepository.toggleDeletedStatusBulk(movedNoteIds, true);
 
     selectionController.exitSelectionMode();
-    HapticFeedback.heavyImpact();
+    unawaited(HapticFeedback.heavyImpact());
 
     showRestorationSnackBar(
       undoLabel: 'Restore',

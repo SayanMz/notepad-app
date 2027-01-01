@@ -212,7 +212,7 @@ class _SwipeableNoteItemState extends State<SwipeableNoteItem> {
                           );
                           return;
                         }
-                        widget.controller.openNote(
+                        await widget.controller.openNote(
                           noteId: widget.note.id,
                           onNavigate: (id) async => Navigator.push(
                             context,

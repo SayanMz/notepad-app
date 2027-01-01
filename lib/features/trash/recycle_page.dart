@@ -94,7 +94,7 @@ class _RecyclePageState extends State<RecyclePage> {
     );
 
     if (shouldDelete != true) return;
-    _controller.deleteForever(note.id);
+    await _controller.deleteForever(note.id);
 
     if (!mounted) return;
     Navigator.pop(context);
@@ -126,7 +126,7 @@ class _RecyclePageState extends State<RecyclePage> {
     );
 
     if (shouldEmpty == true) {
-      _controller.emptyRecycleBin();
+      await _controller.emptyRecycleBin();
     }
   }
 

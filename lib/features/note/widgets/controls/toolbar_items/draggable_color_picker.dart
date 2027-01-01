@@ -63,7 +63,12 @@ class DraggableColorPicker extends StatefulWidget {
 }
 
 class _DraggableToolbarColorPickerState extends State<DraggableColorPicker> {
+  static const double _keyboardClearance = 12.0;
+  static const double _fallbackPickerHeight = 164.0;
+
+  final GlobalKey _pickerKey = GlobalKey();
   late Color pickerColor;
+  double _measuredPickerHeight = _fallbackPickerHeight;
 
   final ValueNotifier<DraggablePickerState> _pickerNotifier = ValueNotifier(
     const DraggablePickerState(),
@@ -81,15 +86,79 @@ class _DraggableToolbarColorPickerState extends State<DraggableColorPicker> {
     super.dispose();
   }
 
+  void _updateMeasuredHeight() {
+    final renderBox =
+        _pickerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox != null && renderBox.hasSize) {
+      _measuredPickerHeight = renderBox.size.height;
+    }
+  }
+
+  ({double minY, double maxY}) _verticalBounds({
+    required Size screenSize,
+    required double topPadding,
+    required double keyboardHeight,
+    required double pickerHeight,
+  }) {
+    final baseTop = (screenSize.height - pickerHeight) / 2;
+    final bool isKeyboardOpen = keyboardHeight > 0;
+    final minY = isKeyboardOpen ? (topPadding + 8.0) - baseTop : -baseTop;
+    final maxAllowedBottom = isKeyboardOpen
+        ? screenSize.height - keyboardHeight - _keyboardClearance
+        : screenSize.height;
+    final maxY = (maxAllowedBottom - baseTop - pickerHeight).clamp(
+      minY,
+      screenSize.height,
+    );
+    return (minY: minY, maxY: maxY);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenSize = context.screenSize;
+    final keyboardHeight = context.viewInsetsBottom;
+    final topPadding = context.topPadding;
     final availableWidth = (screenSize.width * 0.4).clamp(260.0, 300.0);
-    const double dHeight = 120;
+    final baseLeft = (screenSize.width - availableWidth) / 2;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final previousHeight = _measuredPickerHeight;
+      _updateMeasuredHeight();
+
+      final currentBounds = _verticalBounds(
+        screenSize: screenSize,
+        topPadding: topPadding,
+        keyboardHeight: keyboardHeight,
+        pickerHeight: _measuredPickerHeight,
+      );
+      final currentState = _pickerNotifier.value;
+      final clampedY = currentState.offset.dy.clamp(
+        currentBounds.minY,
+        currentBounds.maxY,
+      );
+      if (clampedY != currentState.offset.dy) {
+        _pickerNotifier.value = currentState.copyWith(
+          offset: Offset(currentState.offset.dx, clampedY),
+        );
+      } else if (_measuredPickerHeight != previousHeight) {
+        setState(() {});
+      }
+    });
 
     return ValueListenableBuilder<DraggablePickerState>(
       valueListenable: _pickerNotifier,
       builder: (context, state, pickerUI) {
+        final pickerHeight = _measuredPickerHeight;
+        final baseTop = (screenSize.height - pickerHeight) / 2;
+        final bounds = _verticalBounds(
+          screenSize: screenSize,
+          topPadding: topPadding,
+          keyboardHeight: keyboardHeight,
+          pickerHeight: pickerHeight,
+        );
+        final effectiveY = state.offset.dy.clamp(bounds.minY, bounds.maxY);
+
         return Stack(
           children: [
             Align(
@@ -134,28 +203,39 @@ class _DraggableToolbarColorPickerState extends State<DraggableColorPicker> {
               ),
             ),
 
-            Positioned(
-              left: (screenSize.width - availableWidth) / 2 + state.offset.dx,
-              top: (screenSize.height - dHeight) / 2 + state.offset.dy,
+            AnimatedPositioned(
+              duration: state.isDragging
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              left: baseLeft + state.offset.dx,
+              top: baseTop + effectiveY,
               child: Opacity(
                 opacity: state.opacity,
                 child: Transform.scale(
                   scale: state.scale,
                   child: GestureDetector(
                     onPanStart: (_) {
+                      _updateMeasuredHeight();
                       _pickerNotifier.value = state.copyWith(isDragging: true);
                     },
                     onPanUpdate: (details) {
+                      _updateMeasuredHeight();
                       final currentState = _pickerNotifier.value;
+                      final dragBounds = _verticalBounds(
+                        screenSize: screenSize,
+                        topPadding: topPadding,
+                        keyboardHeight: keyboardHeight,
+                        pickerHeight: _measuredPickerHeight,
+                      );
 
                       double newX = currentState.offset.dx + details.delta.dx;
                       double newY = currentState.offset.dy + details.delta.dy;
 
                       final maxX = (screenSize.width - availableWidth) / 2;
-                      final maxY = (screenSize.height - dHeight) / 2;
 
                       newX = newX.clamp(-maxX, maxX);
-                      newY = newY.clamp(-maxY, maxY);
+                      newY = newY.clamp(dragBounds.minY, dragBounds.maxY);
 
                       const targetX = 0.0;
                       final targetY = (screenSize.height / 2) - 110;
@@ -178,7 +258,10 @@ class _DraggableToolbarColorPickerState extends State<DraggableColorPicker> {
 
                       if (isOver) {
                         newX = lerpDouble(newX, targetX, 0.2)!;
-                        newY = lerpDouble(newY, targetY, 0.2)!;
+                        newY = lerpDouble(newY, targetY, 0.2)!.clamp(
+                          dragBounds.minY,
+                          dragBounds.maxY,
+                        );
                       }
 
                       _pickerNotifier.value = currentState.copyWith(
@@ -206,7 +289,7 @@ class _DraggableToolbarColorPickerState extends State<DraggableColorPicker> {
                         opacity: 1.0,
                       );
                     },
-                    child: pickerUI!,
+                    child: KeyedSubtree(key: _pickerKey, child: pickerUI!),
                   ),
                 ),
               ),

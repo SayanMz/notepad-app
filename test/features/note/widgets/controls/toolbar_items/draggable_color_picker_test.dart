@@ -70,4 +70,84 @@ void main() {
     expect(changedColor, isNotNull);
     expect(changedColor, isNot(Colors.blue));
   });
+
+  testWidgets('DraggableColorPicker cannot be dragged below open keyboard',
+      (tester) async {
+    const screenSize = Size(400, 800);
+    const keyboardHeight = 300.0;
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: screenSize,
+          viewInsets: EdgeInsets.only(bottom: keyboardHeight),
+        ),
+        child: MaterialApp(
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: DraggableColorPicker(
+              initialColor: Colors.blue,
+              isDark: false,
+              onColorChanged: (_) {},
+              onDismissRequested: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final initialRect = tester.getRect(find.byType(RepaintBoundary).last);
+    final handlePoint = Offset(initialRect.center.dx, initialRect.top + 16);
+    await tester.dragFrom(handlePoint, const Offset(0, 500));
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(find.byType(RepaintBoundary).last);
+    expect(rect.bottom, lessThanOrEqualTo(screenSize.height - keyboardHeight - 12));
+  });
+
+  testWidgets('DraggableColorPicker bounces above keyboard when it pops up',
+      (tester) async {
+    const screenSize = Size(400, 800);
+    const keyboardHeight = 300.0;
+
+    Widget buildWithInset(double bottomInset) {
+      return MediaQuery(
+        data: MediaQueryData(
+          size: screenSize,
+          viewInsets: EdgeInsets.only(bottom: bottomInset),
+        ),
+        child: MaterialApp(
+          home: Scaffold(
+            resizeToAvoidBottomInset: false,
+            body: DraggableColorPicker(
+              initialColor: Colors.blue,
+              isDark: false,
+              onColorChanged: (_) {},
+              onDismissRequested: () {},
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildWithInset(0));
+    await tester.pumpAndSettle();
+
+    // Drag picker down by its handle bar while keyboard is closed.
+    final pickerRect = tester.getRect(find.byType(RepaintBoundary).last);
+    final handlePoint = Offset(pickerRect.center.dx, pickerRect.top + 16);
+    await tester.dragFrom(handlePoint, const Offset(0, 220));
+    await tester.pumpAndSettle();
+
+    final beforeKeyboard = tester.getRect(find.byType(RepaintBoundary).last);
+    expect(beforeKeyboard.bottom, greaterThan(screenSize.height - keyboardHeight));
+
+    // Keyboard suddenly pops up.
+    await tester.pumpWidget(buildWithInset(keyboardHeight));
+    await tester.pumpAndSettle();
+
+    final afterKeyboard = tester.getRect(find.byType(RepaintBoundary).last);
+    expect(afterKeyboard.bottom, lessThanOrEqualTo(screenSize.height - keyboardHeight - 12));
+  });
 }

@@ -93,7 +93,7 @@ Notepad is built on a **Feature-First** architecture with a strict **Controller-
 
 | Automated Tests | Total Code Coverage |   Codebase Volume   |
 |:---------------:|:-------------------:|:-------------------:|
-| 🧪 `340+ Tests` |      📈 `73%`       |  📂 `18k+ App LOC`  |
+| 🧪 `370+ Tests` |      📈 `75%`       |  📂 `19k+ App LOC`  |
 
 <br/>
 

@@ -21,7 +21,7 @@ dependencies:
   lottie: ^3.8.2
 
   # Local Persistence & Databases
-  hive_ce: ^2.28.0
+  hive_ce: ^2.28.2
   hive_ce_flutter: ^2.8.0
   sqflite: ^2.4.8
   sqflite_common_ffi: ^2.4.8

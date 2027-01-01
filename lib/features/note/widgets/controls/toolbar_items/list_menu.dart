@@ -73,17 +73,23 @@ class ListMenu extends StatelessWidget {
     Attribute attr,
   ) {
     final isSelected = currentList == attr.value;
-    return MenuItemButton(
-      leadingIcon: Icon(
-        icon,
-        color: isSelected
-            ? AppColors.toolbarAccentBlue
-            : (context.isDark
-                ? AppColors.noteToolbarTextDark
-                : AppColors.noteToolbarTextLight),
+    return TextFieldTapRegion(
+      child: Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: false,
+        child: MenuItemButton(
+          leadingIcon: Icon(
+            icon,
+            color: isSelected
+                ? AppColors.toolbarAccentBlue
+                : (context.isDark
+                    ? AppColors.noteToolbarTextDark
+                    : AppColors.noteToolbarTextLight),
+          ),
+          onPressed: () => _handleListToggle(attr),
+          child: Text(label),
+        ),
       ),
-      onPressed: () => _handleListToggle(attr),
-      child: Text(label),
     );
   }
 

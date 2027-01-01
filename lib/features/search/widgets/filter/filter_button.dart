@@ -33,11 +33,9 @@ class SearchFilterButton extends StatelessWidget {
   }
 
   Future<void> _openSearchFilterDialog(BuildContext context) async {
-    if (!context.mounted) {
-      return;
-    } else {
-      await closeKeyboard();
-    }
+    if (!context.mounted) return;
+    await closeKeyboard();
+    if (!context.mounted) return;
 
     final result = await showGeneralDialog<SearchFilters>(
       context: context,

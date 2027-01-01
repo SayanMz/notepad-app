@@ -52,4 +52,37 @@ void main() {
 
     expect(find.byType(SearchInputFieldBar), findsOneWidget);
   });
+
+  testWidgets('SearchPage ignores delayed pop if unmounted while keyboard dismisses', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(
+          size: Size(1200, 2400),
+          viewInsets: EdgeInsets.only(bottom: 300),
+        ),
+        child: MaterialApp(home: SearchPage()),
+      ),
+    );
+    await tester.pump();
+
+    final popScope = tester.widget<PopScope<dynamic>>(
+      find.byWidgetPredicate((w) => w is PopScope).first,
+    );
+    popScope.onPopInvokedWithResult?.call(false, null);
+
+    // Replace route before NoteConstants.notePageKeyboardDismissDelay completes
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(tester.takeException(), isNull);
+  });
 }

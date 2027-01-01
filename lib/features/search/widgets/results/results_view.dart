@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:notepad/core/constants/animation_constants.dart';
 import 'package:notepad/core/database/app_data.dart';
@@ -185,7 +187,7 @@ class ResultsViewState extends State<ResultsView> {
                 );
                 if (context.mounted) {
                   widget.controller.refresh();
-                  closeKeyboard();
+                  unawaited(closeKeyboard());
                 }
               },
             );

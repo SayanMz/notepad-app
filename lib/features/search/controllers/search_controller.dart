@@ -178,7 +178,7 @@ class SearchController extends ChangeNotifier {
     }
   }
 
-  Future<void> _initModelStatus() async {
+  void _initModelStatus() {
     if (ModelDownloadService.statusNotifier.value == ModelDownloadState.ready) {
       _loadSuggestedTopics();
     }

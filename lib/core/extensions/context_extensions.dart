@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +17,7 @@ extension ContextExtensions on BuildContext {
 
 Future<void> closeKeyboard() async {
   if (FocusManager.instance.primaryFocus?.hasFocus ?? false) {
-    SystemChannels.textInput.invokeMethod('TextInput.hide');
+    unawaited(SystemChannels.textInput.invokeMethod('TextInput.hide'));
     await Future.delayed(const Duration(milliseconds: 50));
     FocusManager.instance.primaryFocus?.unfocus();
     await Future.delayed(const Duration(milliseconds: 250));

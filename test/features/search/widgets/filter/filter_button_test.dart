@@ -54,4 +54,35 @@ void main() {
 
     controller.dispose();
   });
+
+  testWidgets('SearchFilterButton safely exits if unmounted while keyboard closes', (
+    tester,
+  ) async {
+    final controller = search_ctrl.SearchController();
+    final focusNode = FocusNode();
+    addTearDown(() {
+      focusNode.dispose();
+      controller.dispose();
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [SearchFilterButton(controller: controller)],
+          ),
+          body: TextField(focusNode: focusNode),
+        ),
+      ),
+    );
+    focusNode.requestFocus();
+    await tester.pump();
+
+    await tester.tap(find.byType(IconButton));
+    // Unmount immediately while closeKeyboard() delays are pending
+    await tester.pumpWidget(const MaterialApp(home: Scaffold()));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(tester.takeException(), isNull);
+  });
 }

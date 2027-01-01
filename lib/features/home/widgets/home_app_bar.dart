@@ -60,7 +60,7 @@ class HomeAppBar extends StatelessWidget {
                     child: Row(
                       children: [
                         IconButton(
-                          onPressed: () async {
+                          onPressed: () {
                             HapticFeedback.lightImpact();
                             ThemeFader.captureAndFade(
                               context: context,

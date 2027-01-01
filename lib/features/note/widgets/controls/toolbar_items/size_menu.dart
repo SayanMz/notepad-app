@@ -90,8 +90,12 @@ class _SizeMenuState extends State<SizeMenu> {
               controller.isOpen ? controller.close() : controller.open(),
         ),
         menuChildren: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 120, maxHeight: 48),
+          TextFieldTapRegion(
+            child: Focus(
+              canRequestFocus: false,
+              descendantsAreFocusable: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 120, maxHeight: 48),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -190,6 +194,8 @@ class _SizeMenuState extends State<SizeMenu> {
               ],
             ),
           ),
+            ),
+          ),
         ],
       ),
     );
@@ -202,16 +208,24 @@ class _SizeMenuState extends State<SizeMenu> {
     ColorScheme colorScheme,
   ) {
     final bool isSelected = currentSize == size;
-    return MenuItemButton(
-      onPressed: () {
-        widget.focusNode.requestFocus();
-        widget.controller.formatSelection(Attribute.fromKeyValue('size', size));
-      },
-      child: Text(
-        label,
-        style: TextStyle(
-          color: isSelected ? colorScheme.primary : null,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+    return TextFieldTapRegion(
+      child: Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: false,
+        child: MenuItemButton(
+          onPressed: () {
+            widget.focusNode.requestFocus();
+            widget.controller.formatSelection(
+              Attribute.fromKeyValue('size', size),
+            );
+          },
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? colorScheme.primary : null,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
         ),
       ),
     );

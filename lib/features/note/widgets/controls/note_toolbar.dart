@@ -86,7 +86,11 @@ class _NoteToolbarState extends State<NoteToolbar> {
 
   @override
   Widget build(BuildContext context) {
-    return _buildGlassContainer(
+    return TextFieldTapRegion(
+      child: Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: false,
+        child: _buildGlassContainer(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final double itemWidth =
@@ -123,6 +127,8 @@ class _NoteToolbarState extends State<NoteToolbar> {
             },
           );
         },
+      ),
+        ),
       ),
     );
   }

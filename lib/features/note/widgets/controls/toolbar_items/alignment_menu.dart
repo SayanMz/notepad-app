@@ -78,16 +78,25 @@ class AlignmentMenu extends StatelessWidget {
         ? AppColors.noteToolbarTextDark
         : AppColors.noteToolbarTextLight;
 
-    return MenuItemButton(
-      leadingIcon: Icon(icon, color: isSelected ? activeColor : defaultColor),
-      onPressed: () => controller.formatSelection(
-        value == 'left'
-            ? Attribute.leftAlignment
-            : value == 'center'
-            ? Attribute.centerAlignment
-            : Attribute.rightAlignment,
+    return TextFieldTapRegion(
+      child: Focus(
+        canRequestFocus: false,
+        descendantsAreFocusable: false,
+        child: MenuItemButton(
+          leadingIcon: Icon(
+            icon,
+            color: isSelected ? activeColor : defaultColor,
+          ),
+          onPressed: () => controller.formatSelection(
+            value == 'left'
+                ? Attribute.leftAlignment
+                : value == 'center'
+                ? Attribute.centerAlignment
+                : Attribute.rightAlignment,
+          ),
+          child: Text(label),
+        ),
       ),
-      child: Text(label),
     );
   }
 }

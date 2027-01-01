@@ -53,7 +53,9 @@ class _SearchPageState extends State<SearchPage> {
           FocusManager.instance.primaryFocus?.unfocus();
           Future.delayed(
             NoteConstants.notePageKeyboardDismissDelay,
-            () => Navigator.of(context).pop(),
+            () {
+              if (context.mounted) Navigator.of(context).pop();
+            },
           );
         } else {
           Navigator.of(context).pop();

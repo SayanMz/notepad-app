@@ -312,7 +312,7 @@ class SearchQuickChips extends StatelessWidget {
                                 return _buildActionChip(
                                   label: '✨ Enable Smart Search',
                                   isSelected: false,
-                                  onPressed: () async {
+                                  onPressed: () {
                                     HapticFeedback.mediumImpact();
                                     if (context.mounted) {
                                       _showDownloadDialog(context);

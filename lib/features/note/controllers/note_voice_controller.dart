@@ -80,18 +80,19 @@ class NoteVoiceController {
       }
     });
 
-    _speech.listen(
-      onResult: (result) {
-        _lastWords = result.recognizedWords;
-
-        _speechTimer?.cancel();
-        _speechTimer = Timer(NoteConstants.aiSpeechResultDelay, () {
-          if (_lastWords.isNotEmpty) {
-            _cleanupListening();
-            _processVoiceCommandAndFeedback(_lastWords, contentController);
-          }
-        });
-      },
+    unawaited(
+      _speech.listen(
+        onResult: (result) {
+          _lastWords = result.recognizedWords;
+          _speechTimer?.cancel();
+          _speechTimer = Timer(NoteConstants.aiSpeechResultDelay, () {
+            if (_lastWords.isNotEmpty) {
+              _cleanupListening();
+              _processVoiceCommandAndFeedback(_lastWords, contentController);
+            }
+          });
+        },
+      ),
     );
   }
 
@@ -132,10 +133,10 @@ class NoteVoiceController {
       isProcessingVoice.value = false;
 
       if (feedback == 'Formatting applied!') {
-        HapticFeedback.mediumImpact();
+        unawaited(HapticFeedback.mediumImpact());
         await _voiceFeedback.speakSuccess();
       } else if (feedback == 'No matches found.') {
-        HapticFeedback.selectionClick();
+        unawaited(HapticFeedback.selectionClick());
         await _voiceFeedback.speakFailure();
       }
     } catch (e) {

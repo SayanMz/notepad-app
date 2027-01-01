@@ -156,12 +156,14 @@ class NoteDataController {
       _isSaving = false;
       if (_hasPendingSave && !_isDisposed) {
         _hasPendingSave = false;
-        saveNote(
-          title: title,
-          document: document,
-          scrollOffset: scrollOffset,
-          isScrollUpdate: isScrollUpdate,
-          notify: notify,
+        unawaited(
+          saveNote(
+            title: title,
+            document: document,
+            scrollOffset: scrollOffset,
+            isScrollUpdate: isScrollUpdate,
+            notify: notify,
+          ),
         );
       }
     }
