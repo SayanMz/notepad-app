@@ -45,6 +45,15 @@ class VoiceFormattingTargetResolver {
     final selection = controller.selection;
     final hasSelection = selection.isValid && !selection.isCollapsed;
     final normalizedTarget = target.toLowerCase();
+    // Map natural cursor-target phrases to positional syntax when nothing is selected.
+    final effectiveTarget = !hasSelection
+        ? (const {
+                'this paragraph': 'paragraph:this',
+                'this line': 'line:this',
+                'this sentence': 'sentence:this',
+              }[normalizedTarget] ??
+              normalizedTarget)
+        : normalizedTarget;
 
     // Categorize the type of target request.
     final isGlobal = _checkIfGlobal(normalizedTarget);
@@ -64,7 +73,7 @@ class VoiceFormattingTargetResolver {
     else if (isGlobal) {
       ranges.add({'start': 0, 'len': plainText.length});
     }
-    // Strategy 3: Target uses explicitly computed coordinates from the LocalVoiceParser 
+    // Strategy 3: Target uses explicitly computed coordinates from the LocalVoiceParser
     // Format: 'literal:{start_index}:{length}'
     else if (normalizedTarget.startsWith('literal:')) {
       final parts = normalizedTarget.split(':');
@@ -77,11 +86,12 @@ class VoiceFormattingTargetResolver {
       }
     }
     // Strategy 4: The user is targeting a structural position (e.g. "line:2" or "paragraph:first").
-    else if (_isPositionalTarget(normalizedTarget)) {
+    else if (_isPositionalTarget(effectiveTarget)) {
       final result = _resolvePositionalTarget(
         plainText: plainText,
-        target: normalizedTarget,
+        target: effectiveTarget,
         key: key,
+        cursorOffset: selection.isValid ? selection.baseOffset : null,
       );
       ranges = result.ranges;
       skippedInlineOnEmpty = result.skippedInlineOnEmpty;
@@ -129,6 +139,7 @@ class VoiceFormattingTargetResolver {
           'selected text',
           'paragraph:this',
           'line:this',
+          'sentence:this',
           'all this',
           'all of this',
         ].contains(normalizedTarget) ||
@@ -148,6 +159,7 @@ class VoiceFormattingTargetResolver {
     required String plainText,
     required String target,
     required String key,
+    int? cursorOffset,
   }) {
     final type = target.split(':')[0]; // e.g., 'paragraph'
     final idxStr = target.split(':')[1]; // e.g., 'first' or '2'
@@ -185,8 +197,34 @@ class VoiceFormattingTargetResolver {
 
     var targetIdx = -1;
 
+    // Handle cursor-based targeting ("this paragraph" / "this line" / "this sentence").
+    if (idxStr == 'this') {
+      if (cursorOffset != null && cursorOffset >= 0 && segments.isNotEmpty) {
+        final clampedCursor = cursorOffset.clamp(0, plainText.length);
+        var runningOffset = 0;
+        for (var i = 0; i < segments.length; i++) {
+          final segEnd = runningOffset + segments[i].length;
+          if (clampedCursor >= runningOffset && clampedCursor < segEnd) {
+            targetIdx = i;
+            break;
+          }
+          runningOffset = segEnd;
+        }
+        if (targetIdx == -1 && clampedCursor == plainText.length) {
+          targetIdx = segments.length - 1;
+        }
+        // When a line ends with '.', the regex splits before '\n', placing the
+        // newline in its own empty segment. Keep the cursor on the preceding sentence.
+        if (type != 'paragraph' &&
+            targetIdx > 0 &&
+            segments[targetIdx] == '\n' &&
+            segments[targetIdx - 1].endsWith('.')) {
+          targetIdx--;
+        }
+      }
+    }
     // Handle requests for the very end of the document.
-    if (['last', 'bottom', 'end', 'ending'].contains(idxStr)) {
+    else if (['last', 'bottom', 'end', 'ending'].contains(idxStr)) {
       // Iterate backwards to find the last segment that actually contains text (ignoring trailing whitespace).
       for (var i = segments.length - 1; i >= 0; i--) {
         if (segments[i].trim().isNotEmpty) {
@@ -209,7 +247,8 @@ class VoiceFormattingTargetResolver {
 
     if (targetIdx >= 0 && targetIdx < segments.length) {
       // Heuristic: Skip over all consecutive empty lines to find the next valid line of text.
-      while (targetIdx < segments.length && segments[targetIdx].trim().isEmpty) {
+      while (targetIdx < segments.length &&
+          segments[targetIdx].trim().isEmpty) {
         targetIdx++;
       }
 
@@ -221,7 +260,22 @@ class VoiceFormattingTargetResolver {
           startOffset += segments[i].length;
         }
 
-        final len = segments[targetIdx].length;
+        var len = segments[targetIdx].length;
+        // For cursor-based targets, trim surrounding newlines so block/list formatting
+        // does not spill onto adjacent blank lines.
+        if (idxStr == 'this') {
+          final seg = segments[targetIdx];
+          var lead = 0;
+          var trail = seg.length;
+          while (lead < trail && seg[lead] == '\n') {
+            lead++;
+          }
+          while (trail > lead && seg[trail - 1] == '\n') {
+            trail--;
+          }
+          startOffset += lead;
+          len = trail - lead;
+        }
         if (len > 0) {
           // Valid segment found, add to ranges.
           ranges.add({'start': startOffset, 'len': len});
@@ -257,7 +311,9 @@ class VoiceFormattingTargetResolver {
       if (cleanTarget.startsWith('$junk ')) {
         cleanTarget = cleanTarget.substring(junk.length + 1).trim();
       } else if (cleanTarget.endsWith(' $junk')) {
-        cleanTarget = cleanTarget.substring(0, cleanTarget.length - junk.length - 1).trim();
+        cleanTarget = cleanTarget
+            .substring(0, cleanTarget.length - junk.length - 1)
+            .trim();
       }
     }
 
@@ -276,7 +332,10 @@ class VoiceFormattingTargetResolver {
     // Strategy 2: If it's a single character, we usually want a loose match
     // (e.g., "underline the letter s" should find all 's's).
     if (isSingleChar) {
-      matches = RegExp(pattern, caseSensitive: false).allMatches(lowPt).toList();
+      matches = RegExp(
+        pattern,
+        caseSensitive: false,
+      ).allMatches(lowPt).toList();
     } else {
       // Strategy 3: Exact phrase with strict word boundaries.
       matches = RegExp(
@@ -294,7 +353,10 @@ class VoiceFormattingTargetResolver {
 
       // Strategy 5: Loose match anywhere in the text.
       if (matches.isEmpty) {
-        matches = RegExp(pattern, caseSensitive: false).allMatches(lowPt).toList();
+        matches = RegExp(
+          pattern,
+          caseSensitive: false,
+        ).allMatches(lowPt).toList();
       }
     }
 

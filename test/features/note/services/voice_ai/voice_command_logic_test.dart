@@ -298,5 +298,87 @@ void main() {
       expect(style.attributes['color'], isNull);
       expect(style.attributes['size'], isNull);
     });
+
+    test('12. Cursor-only Paragraph Checklist - "Turn this paragraph into a checklist"', () {
+      setupDocument('Intro\n\nMilk\nEggs\n\nOutro');
+      controller.updateSelection(
+        const TextSelection.collapsed(offset: 9),
+        ChangeSource.local,
+      ); // Inside "Milk"
+
+      final status = VoiceFormattingService.applyInstructions(
+        controller: controller,
+        commandText: 'Turn this paragraph into a checklist',
+        instructions: [
+          {
+            'target': 'paragraph:this',
+            'key': 'list',
+            'value': 'unchecked',
+            'occurrence': 'all',
+          },
+        ],
+      );
+
+      expect(status, 'Formatting applied!');
+      expect(
+        controller.document.collectStyle(0, 5).attributes['list'],
+        isNull,
+      );
+      expect(
+        controller.document.collectStyle(7, 4).attributes['list']?.value,
+        'unchecked',
+      );
+      expect(
+        controller.document.collectStyle(12, 4).attributes['list']?.value,
+        'unchecked',
+      );
+      // Blank line between paragraphs and following paragraph stay untouched.
+      // Check the raw delta because flutter_quill's collectStyle() inherits the
+      // prior line's style on empty lines even when no attribute is stored there.
+      final deltaOps = controller.document.toDelta().toList();
+      final blankLineOp = deltaOps.firstWhere(
+        (op) => op.data is String && (op.data as String).startsWith('\nOutro'),
+      );
+      expect(blankLineOp.attributes?['list'], isNull);
+      expect(
+        controller.document.collectStyle(18, 5).attributes['list'],
+        isNull,
+      );
+    });
+
+    test('13. Cursor-only Paragraph Alignment - "Center this paragraph"', () {
+      setupDocument('Top\n\nMiddle line\n\nBottom');
+      controller.updateSelection(
+        const TextSelection.collapsed(offset: 8),
+        ChangeSource.local,
+      );
+
+      final status = VoiceFormattingService.applyInstructions(
+        controller: controller,
+        commandText: 'Center this paragraph',
+        instructions: [
+          {
+            'target': 'paragraph:this',
+            'key': 'align',
+            'value': 'center',
+            'occurrence': 'all',
+          },
+        ],
+      );
+
+      expect(status, 'Formatting applied!');
+      expect(
+        controller.document.collectStyle(0, 1).attributes['align'],
+        isNull,
+      );
+      expect(
+        controller.document.collectStyle(5, 1).attributes['align']?.value,
+        'center',
+      );
+      expect(
+        controller.document.collectStyle(18, 1).attributes['align'],
+        isNull,
+      );
+    });
   });
 }

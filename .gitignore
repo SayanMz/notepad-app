@@ -59,5 +59,6 @@ ios/Flutter/Release.xcconfig
 
 # Model files
 *.onnx
+
 # JVM heap dumps
 *.hprof
